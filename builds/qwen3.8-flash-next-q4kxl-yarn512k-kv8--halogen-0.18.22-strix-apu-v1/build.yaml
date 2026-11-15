@@ -1,5 +1,5 @@
 name: qwen3.8-flash-next-q4kxl-yarn512k-kv8--halogen-0.18.22-strix-apu-v1
-status: PLANNED
+status: TESTED_VIABLE
 derived:
   engine: halogen-flash-server-v1
   model: Qwen3.8-Flash-Next
@@ -14,13 +14,27 @@ derived:
     2026-11-15, Chris's request: run UD-Q4_K_XL at 512k. Image 0.18.22,
     HALOGEN_CTX/HALOGEN_KV_POOL_POSITIONS 524288, HALOGEN_ROPE_YARN 2, HALOGEN_KV8=1,
     HALOGEN_WEIGHTS_LOCK=1. Same GGUF, MTP head, vision tower and tokenizer as
-    qwen3.8-flash-next-q4kxl--halogen-strix-apu-v1 (0.16.4). Port 8226. Not yet run.
+    qwen3.8-flash-next-q4kxl--halogen-strix-apu-v1 (0.16.4). Port 8226.
     Pre-run memory estimate (Prometheus + the running v2.hgn build's start line):
     weights ~80.4 GiB vs 62.9 (+17.5), KV pool 8.2 GiB vs 16.3 at 1M (16,712 B/position),
     so MemAvailable ~14.3 -> ~4.9 GiB mean (~0.5 at the 13-day low with Swift resident).
     Known vendor issue: K-quant GGUF + overlapping requests can return an empty reply
     (halogen #172, closed not-planned). Analysis: local-ai-machine
     knowledge/research/2026-11-15-unsloth-ud31-flash-next-halogen-compat.md.
+    RESULT 2026-11-15 (Swift 1.5 co-resident on the R9700, ~8.8-9.2 GiB host RAM).
+    Start: first attempt refused the 0.84 GiB vision pin (MemAvailable 16.26 vs the
+    engine's 16.00 GiB floor, 0.57 GiB short) and the container restarted once; second
+    attempt pinned (17.2) and came up, 226 s cold load. Engine accounting: 80.4 GiB
+    weights locked + 8.2 KV pool + 11.3 working = 99.9 GiB (+2.7 prompt cache);
+    "host memory left for everything else" 8.3 GiB, below the ~10 GiB the engine wants
+    as page cache for the 26.8 GiB lookup table (it warns). Steady MemAvailable 4.5-6.9
+    GiB, swap 4.1-4.9 GiB, no OOM, no further restart. Needle-in-haystack, thinking off,
+    greedy: 59k tokens 1,444 tok/s, 243k tokens 1,345 tok/s (181 s), 475,501 tokens
+    1,251 tok/s (380 s), all found. 6 rounds x 4 overlapping requests: 0 empty replies,
+    0 errors (halogen #172 not reproduced at 4 concurrent ~9k-token requests). Not
+    run: llm-inference-bench sweep, vision at depth, soak. The first-start pin refusal
+    means a cold start needs MemAvailable >= ~16.9 GiB before the vision pin: stop
+    anything else large first.
 bench:
   concurrency: "1,4"
   contexts: "0,16384,32768,65536,131072,524288"
