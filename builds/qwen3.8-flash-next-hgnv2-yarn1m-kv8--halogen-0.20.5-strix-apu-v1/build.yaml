@@ -1,5 +1,5 @@
 name: qwen3.8-flash-next-hgnv2-yarn1m-kv8--halogen-0.20.5-strix-apu-v1
-status: PLANNED
+status: TESTED_VIABLE
 derived:
   engine: halogen-flash-server-v1
   model: Qwen3.8-Flash-Next
@@ -17,7 +17,15 @@ derived:
     2026-11-02 run so the two compare cell for cell. Changelog claims since 0.18.22:
     faster concurrent decoding (0.18.23, 0.20.5), whole-file rewrites ~30% faster
     (0.19.0), prefill +2-6% (0.20.0), ROCm 10.1 (0.20.0); prompt cache 3.1 GiB at 4 slots
-    (was 2.7). Not yet run.
+    (was 2.7).
+    RESULT 2026-11-15 (llm-inference-bench run 186, Swift co-resident, 0 errors in 14
+    cells, smoke: needle at 59k 1,877 tok/s, 24 overlapping requests clean). Against the
+    0.18.22 run of 2026-11-02 (same bench settings): prefill 2,966 / 3,091 / 3,055 / 3,046 /
+    2,957 tok/s at 8k/16k/32k/64k/128k (+4.5 to +7.4%); decode c1 60.7 / 58.4 / 57.7 / 58.0 /
+    71.2 / 55.7 / 54.1 at 0/16k/32k/64k/128k/512k/1M (within the +-10% run-to-run spread
+    except 128k); c4 aggregate 100.7 / 100.5 / 101.5 / 101.5 / 95.4 / 51.5 / 37.3 (+6 to +14%
+    to 128k, 512k and 1M within noise). Engine start line 87.2 GiB in all (87.3 on 0.18.22),
+    cold pin 135 s. Single run each, not repeated.
 bench:
   concurrency: "1,4"
   contexts: "0,16384,32768,65536,131072,524288,1048576"

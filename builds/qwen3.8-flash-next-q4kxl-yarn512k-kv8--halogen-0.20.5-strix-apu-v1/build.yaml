@@ -1,5 +1,5 @@
 name: qwen3.8-flash-next-q4kxl-yarn512k-kv8--halogen-0.20.5-strix-apu-v1
-status: PLANNED
+status: TESTED_VIABLE
 derived:
   engine: halogen-flash-server-v1
   model: Qwen3.8-Flash-Next
@@ -16,7 +16,15 @@ derived:
     Known vendor issue: K-quant GGUF + overlapping requests can return an empty reply
     (halogen #172, closed not-planned). 0.20.x prompt cache is 3.1 GiB at 4 slots (was 2.7),
     so expect ~0.4 GiB less headroom than the 0.18.22 run (MemAvailable 4.5-6.9 GiB).
-    Not yet run.
+    RESULT 2026-11-15 (llm-inference-bench run 187, Swift co-resident, 0 errors in 14
+    cells, restarts 0, no OOM; smoke: needle at 59k 1,474 tok/s, 24 overlapping requests with
+    no empty replies). Start line: 80.4 GiB weights locked + 8.2 KV + 11.2 working = 99.8 GiB,
+    "host memory left" 9.7 GiB, first-attempt start (no pin refusal this time).
+    MemAvailable 5.1-9.0 GiB during the run. Prefill 1,870 / 2,243 / 2,257 / 2,336 / 2,302
+    tok/s at 8k/16k/32k/64k/128k (about 22% below native v2.hgn on 0.20.5). Decode c1 42.0 /
+    39.3 / 39.2 / 41.2 / 40.9 / 41.2 / 44.1 at 0/16k/32k/64k/128k/262k/512k; c4 aggregate 69.4 /
+    67.7 / 68.2 / 66.6 / 66.1 / 49.7 / 31.8. Roughly 30% lower decode than v2.hgn at the same
+    contexts; the price of the GGUF 8-bit dense layers (see halogen docs/gguf.md). Single run.
 bench:
   concurrency: "1,4"
   contexts: "0,16384,32768,65536,131072,262144,524288"
