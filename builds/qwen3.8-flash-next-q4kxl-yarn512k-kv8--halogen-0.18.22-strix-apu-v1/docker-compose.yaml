@@ -1,0 +1,38 @@
+# Unsloth UD-Q4_K_XL (Dynamic 3.1 repo state; byte-identical to the 3.0 files already on disk, verified
+# 2026-11-15) on halogen 0.18.22, 524,288-position context (YaRN x2 over the native 262,144),
+# 8-bit KV cache, a single 524,288-position pool. Counterpart of
+# qwen3.8-flash-next-hgnv2-yarn1m-kv8--halogen-0.18.22-strix-apu-v1: only the checkpoint
+# (native v2.hgn -> GGUF), the context/pool/YaRN factor and the port differ.
+# No com.local-ai-machine.always-up label: not part of the standing set.
+# Known vendor issue: K-quant GGUF + overlapping requests can return an empty reply (#172, not planned).
+services:
+  qwen3.8-flash-next-q4kxl-yarn512k-kv8--halogen-0.18.22-strix-apu-v1:
+    image: ghcr.io/peonist-ai/halogen-flash-server:0.18.22
+    container_name: qwen3.8-flash-next-q4kxl-yarn512k-kv8--halogen-0.18.22-strix-apu-v1
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - "26"    # video
+      - "303"   # render
+    ipc: host
+    ulimits:
+      memlock: -1
+    environment:
+      HALOGEN_CHECKPOINT: /gguf/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
+      HALOGEN_MTP_HEAD: /models/qwen38-flash-next-mtp.hgn
+      HALOGEN_VISION_TOWER: /models/qwen38-flash-next-vision.hgn
+      HALOGEN_TOKENIZER: /models/tokenizer
+      HALOGEN_BIND: "0.0.0.0"
+      HALOGEN_API_PORT: "8731"
+      HALOGEN_ROPE_YARN: "2"
+      HALOGEN_CTX: "524288"
+      HALOGEN_KV_POOL_POSITIONS: "524288"
+      HALOGEN_WEIGHTS_LOCK: "1"
+      HALOGEN_KV8: "1"
+    volumes:
+      - /var/lib/ai-models/qwen3.8-flash-next-q4kxl:/gguf:ro
+      - /var/lib/ai-models/halogen-flash-next-sidecars:/models
+    ports:
+      - "127.0.0.1:8226:8731"
+    restart: unless-stopped

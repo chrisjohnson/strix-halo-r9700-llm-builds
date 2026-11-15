@@ -1,0 +1,27 @@
+name: qwen3.8-flash-next-q4kxl-yarn512k-kv8--halogen-0.18.22-strix-apu-v1
+status: PLANNED
+derived:
+  engine: halogen-flash-server-v1
+  model: Qwen3.8-Flash-Next
+  params: 177B
+  active_params: 6B
+  quant: UD-Q4_K_XL (unsloth Dynamic; the 3.1 repo's Q4_K_XL is byte-identical to the 3.0 files on disk)
+  mtp: true
+  dflash: false
+  target_gpu: strix-apu
+  vision: true
+  notes: >-
+    2026-11-15, Chris's request: run UD-Q4_K_XL at 512k. Image 0.18.22,
+    HALOGEN_CTX/HALOGEN_KV_POOL_POSITIONS 524288, HALOGEN_ROPE_YARN 2, HALOGEN_KV8=1,
+    HALOGEN_WEIGHTS_LOCK=1. Same GGUF, MTP head, vision tower and tokenizer as
+    qwen3.8-flash-next-q4kxl--halogen-strix-apu-v1 (0.16.4). Port 8226. Not yet run.
+    Pre-run memory estimate (Prometheus + the running v2.hgn build's start line):
+    weights ~80.4 GiB vs 62.9 (+17.5), KV pool 8.2 GiB vs 16.3 at 1M (16,712 B/position),
+    so MemAvailable ~14.3 -> ~4.9 GiB mean (~0.5 at the 13-day low with Swift resident).
+    Known vendor issue: K-quant GGUF + overlapping requests can return an empty reply
+    (halogen #172, closed not-planned). Analysis: local-ai-machine
+    knowledge/research/2026-11-15-unsloth-ud31-flash-next-halogen-compat.md.
+bench:
+  concurrency: "1,4"
+  contexts: "0,16384,32768,65536,131072,524288"
+  duration: 30
