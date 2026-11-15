@@ -1,0 +1,24 @@
+name: qwen3.8-flash-next-q4kxl-yarn512k-kv8--halogen-0.20.5-strix-apu-v1
+status: PLANNED
+derived:
+  engine: halogen-flash-server-v1
+  model: Qwen3.8-Flash-Next
+  params: 177B
+  active_params: 6B
+  quant: UD-Q4_K_XL (unsloth Dynamic; the 3.1 repo's Q4_K_XL is byte-identical to the 3.0 files on disk)
+  mtp: true
+  dflash: false
+  target_gpu: strix-apu
+  vision: true
+  notes: >-
+    2026-11-15. Image 0.20.5 sibling of qwen3.8-flash-next-q4kxl-yarn512k-kv8--halogen-0.18.22-strix-apu-v1
+    (same GGUF, 524,288 context, YaRN x2, KV8, pool 524,288, weights locked). Port 8228.
+    Known vendor issue: K-quant GGUF + overlapping requests can return an empty reply
+    (halogen #172, closed not-planned). 0.20.x prompt cache is 3.1 GiB at 4 slots (was 2.7),
+    so expect ~0.4 GiB less headroom than the 0.18.22 run (MemAvailable 4.5-6.9 GiB).
+    Not yet run.
+bench:
+  concurrency: "1,4"
+  contexts: "0,16384,32768,65536,131072,262144,524288"
+  duration: 30
+  timeout_s: 10800

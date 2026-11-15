@@ -1,0 +1,24 @@
+name: qwen3.8-flash-next-hgnv2-yarn1m-kv8--halogen-0.20.5-strix-apu-v1
+status: PLANNED
+derived:
+  engine: halogen-flash-server-v1
+  model: Qwen3.8-Flash-Next
+  params: 177B
+  active_params: 6B
+  quant: halogen-native-v2 (4.16 bits/weight avg, calibrated precision placement)
+  mtp: true
+  dflash: false
+  target_gpu: strix-apu
+  vision: true
+  notes: >-
+    2026-11-15. Engine-bump trial, image 0.20.5 vs 0.18.22 (the build that was
+    standing in practice), same checkpoint, sidecars and env (1M context, YaRN x4, KV8,
+    weights locked). Port 8227. Same bench settings as the 0.18.22 KV8 build's
+    2026-11-02 run so the two compare cell for cell. Changelog claims since 0.18.22:
+    faster concurrent decoding (0.18.23, 0.20.5), whole-file rewrites ~30% faster
+    (0.19.0), prefill +2-6% (0.20.0), ROCm 10.1 (0.20.0); prompt cache 3.1 GiB at 4 slots
+    (was 2.7). Not yet run.
+bench:
+  concurrency: "1,4"
+  contexts: "0,16384,32768,65536,131072,524288,1048576"
+  duration: 30
