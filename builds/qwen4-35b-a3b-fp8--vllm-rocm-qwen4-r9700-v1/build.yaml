@@ -1,0 +1,51 @@
+name: qwen4-35b-a3b-fp8--vllm-rocm-qwen4-r9700-v1
+status: UNTESTED-BUT-DOWNLOADED
+derived:
+  engine: vllm-rocm-qwen4-v1
+  model: Qwen4-35B-A3B (Qwen/Qwen4-35B-A3B-FP8)
+  params: 35B (+20.5B N-gram PLE table, +2B MTP)
+  active_params: 3B
+  quant: FP8 (E4M3 block) + MXFP4 routed experts re-quantized at load
+  mtp: true
+  dflash: false
+  target_gpu: r9700-egpu-dock
+  notes: >-
+    Day-0 vLLM support for Qwen4-35B-A3B (released 2026-12-04, Chris's request the
+    same day). vLLM's published AMD support is MI350X/MI355X, but the gfx1201 R9700
+    is a real target here, verified from source before authoring: the ROCm base image
+    compiles PYTORCH_ROCM_ARCH for gfx1200/gfx1201 and CI_ARCH names gfx1201 ("R9700")
+    explicitly; AITER is gfx942/950-only, and the model's AMD QSA path
+    (vllm/models/qwen4_exp/amd/qsa.py) carries dedicated RDNA4 kernels instead
+    (_on_rdna4, _rdna4_sparse_wmma_geometry, HipOctave from rocm_octave_rdna4).
+    So this build uses the official vllm/vllm-openai-rocm:qwen4 image (built
+    2026-12-04, 9.2 GB), NOT the kyuz0 therock-gfx1151 images the older vllm builds
+    use, and NOT the stilldeadcode/vllm-radiance fork (stale at 0.9.3, 2026-08-25,
+    predates qwen4).
+
+    MEMORY MATH (32 GiB card, host RAM deliberately not the constraint - Chris's
+    call): FP8 checkpoint is 39.7 GB GPU-resident + 20.5 GB N-gram table, which
+    vLLM keeps in PINNED HOST RAM by default (same design as radiance's .rad).
+    39.7 GB alone exceeds the card, so the MI350 FP8 recipe's
+    --quantization-config '{"moe":"mxfp4"}' re-quantizes the ~31.5B of routed
+    experts to MXFP4 at load: experts ~16.7 GB + FP8 trunk/embeddings/vision/MTP
+    ~5-6 GB => ~22-23 GB weights. KV: only the 10 QSA layers of 40 hold full KV
+    (2 heads x 256 dim), NVFP4 is NVIDIA-only so --kv-cache-dtype fp8 here:
+    ~10 KiB/token => 5 GiB at 524288. Total ~28 GB + activation arena: fits the
+    32 GB card ONLY with the standing swift1.5 radiance build stopped (it holds
+    30.78 GiB of the card). DeltaNet recurrent state is fixed-size (~63 MiB/slot).
+
+    OPEN RISKS v1 must settle empirically (none verifiable without the weights):
+    (1) whether the MXFP4 MoE GEMM path has gfx1201 kernels upstream or errors at
+    load - fallback is plain FP8 + --cpu-offload-gb to spill experts to host RAM;
+    (2) whether fp8 KV is accepted on the ROCm QSA backend; (3) whether
+    --max-model-len 524288 actually fits or vLLM names a lower ceiling (the
+    radiance-vllm-mxfp4 build hit exactly this: 262144 didn't fit, 98304 did);
+    (4) MTP speculative-config acceptance on RDNA4 (draft_lm_head_quantization
+    fp8 is the MI350 recipe's value).
+
+    FLAGS: qwen4 tool-call/reasoning parsers + MTP-3 + prefix caching per vLLM's
+    official qwen4 recipe; VLLM_USE_RUST_FRONTEND=1 per the same; chunked prefill
+    kept from the box's older vllm builds. --monokernel deliberately NOT set:
+    documented for MI350X/MI355X only. PORT 8013: next free in the vLLM 8000-8099
+    family (8000-8012 in use). Weights: /var/lib/ai-models/qwen4-35b-a3b-fp8
+    (local-ai-machine download entry 204ac03).

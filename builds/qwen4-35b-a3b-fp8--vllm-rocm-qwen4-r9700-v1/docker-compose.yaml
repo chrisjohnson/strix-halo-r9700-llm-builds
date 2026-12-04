@@ -1,0 +1,50 @@
+# qwen4-35b-a3b-fp8--vllm-rocm-qwen4-r9700-v1: vLLM (official ROCm qwen4 image, gfx1201)
+# on the R9700 only. See build.yaml for the engine, memory and port rationale.
+# No `com.local-ai-machine.always-up` label: not part of the standing set.
+name: docker
+services:
+  qwen4-35b-a3b-fp8--vllm-rocm-qwen4-r9700-v1:
+    image: docker.io/vllm/vllm-openai-rocm:qwen4
+    container_name: qwen4-35b-a3b-fp8--vllm-rocm-qwen4-r9700-v1
+    devices:
+    - /dev/kfd:/dev/kfd
+    - /dev/dri:/dev/dri
+    group_add:
+    - video
+    - render
+    security_opt:
+    - seccomp:unconfined
+    ipc: host
+    environment:
+      # HIP index only, deliberately NOT ROCR_VISIBLE_DEVICES too - the
+      # radiance-vllm-mxfp4 build's finding on this exact 3-GPU-node topology:
+      # setting both to the same raw index asks HIP for the second device in an
+      # already-filtered one-device list and torch.cuda.is_available() silently
+      # returns False. HIP index 1 is the R9700 (0 is the Strix Halo iGPU).
+      HIP_VISIBLE_DEVICES: "1"
+      VLLM_USE_RUST_FRONTEND: "1"
+    volumes:
+    - /var/lib/ai-models:/models:ro
+    # NOT external:true unlike the older vllm builds' hand-created cache volumes:
+    # the agent deploy surface (scoped sudo docker verbs) cannot `docker volume
+    # create`, so compose owns this one. modelctl down has no -v, so the volume
+    # survives down/up cycles the same way an external one would.
+    - vllm-qwen4-35b-a3b-fp8-cache:/root/.cache/vllm
+    # api_server-style command (the image's entrypoint is the OpenAI server;
+    # the model path is the first positional arg, per vLLM's own qwen4 blog).
+    command: >-
+      /models/qwen4-35b-a3b-fp8
+      --served-model-name qwen4-35b-a3b-fp8-r9700-vllm
+      --host 0.0.0.0 --port 8000
+      --tensor-parallel-size 1
+      --trust-remote-code
+      --enable-prefix-caching --enable-chunked-prefill
+      --max-model-len 524288
+      --kv-cache-dtype fp8
+      --quantization-config '{"moe":"mxfp4"}'
+      --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4
+      --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}'
+    ports:
+    - 127.0.0.1:8013:8000
+volumes:
+  vllm-qwen4-35b-a3b-fp8-cache:
