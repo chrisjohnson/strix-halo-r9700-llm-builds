@@ -1,0 +1,42 @@
+name: qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v1
+status: UNTESTED-BUT-DOWNLOADED
+derived:
+  engine: radiance-hip-v2
+  model: Qwen4-35B-A3B (davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4)
+  params: 35B (+20.5B N-gram PLE table, +2B MTP)
+  active_params: 3B
+  quant: IQ4R-V4 (GPTQ 4-bit trellis routed experts, 5-bit trellis widest trunk inputs, rotated int8 trunk, E4M3 PLE table in pinned host RAM)
+  mtp: true
+  dflash: false
+  target_gpu: r9700-egpu-dock
+  notes: >-
+    Day-of-release radiance build for Qwen4-35B-A3B (2026-12-04, Chris's request;
+    this is the build the whole qwen4 download was for). davetha's calibrated
+    IQR-V4 container (42.73 GB .rad, local-ai-machine download entry d426b83) -
+    the ONLY single-R9700 radiance repack: StillDeadcode's own iq8r-df2 (58.2 GB)
+    and davetha's IQ8R are tp:2 two-card recipes and this box has one R9700.
+
+    ENGINE: stilldeadcode/radiance:2.5.0 (qwen4 support = upstream PR 801; the
+    box's standing swift build pins 1.14.0). 2.5.0 rejects pre-2.0 CLI flags, so
+    launch config is the sibling radiance.yaml mounted into the container -
+    it travels with the flake pin like everything else.
+
+    MEMORY MATH (32 GiB card): validated export per radiance docs/QWEN4-35B.md is
+    39.27 GiB total of which the PLE n-gram table is 19.07 GiB served from PINNED
+    HOST RAM (davetha: host needs ~21 GiB free + unlimited memlock) => ~20.2 GiB
+    on-card weights. KV: only 10 of 40 layers hold full KV (2 heads x 256 dim),
+    i8 = ~10 KiB/token => ~5 GiB at 524288; DeltaNet f32 state ~60 MiB/slot x 4
+    slots; vision tower placed in RAM (-~0.9 GiB); prefill chunk 4096 to keep the
+    activation arena small. Estimated ~26-27 GiB of 32 - fits ONLY with the
+    standing swift1.5 build stopped (it holds 30.78 GiB of the card). Author's
+    own tested target was 200K; 512K is Chris's ask, first boot decides (the
+    swift build's v1-v17 history is the template for this kind of ceiling hunt).
+
+    VALIDATED SHAPE (docs/QWEN4-35B.md): TP1 + int8 KV + 3 speculative tokens
+    generation-checked on one R9700 by the author (correct completion + 6/18
+    draft accepts + two solid-color images identified correctly). RDNA4 kernel
+    catalogue covers the 8-q-heads-per-kv-head + 4-token-QSA-page combination
+    for bf16 and int8 caches.
+
+    PORT 8217: radiance range (standing swift build is 8216), outside llama.cpp's
+    8100-8199.
