@@ -9,11 +9,17 @@ services:
     devices:
     - /dev/kfd:/dev/kfd
     - /dev/dri:/dev/dri
+    # Numeric GIDs, not the names `video`/`render` the older vllm-therock builds
+    # use: vllm/vllm-openai-rocm:qwen4 has no `render` entry resolvable to the
+    # daemon and container create fails outright with "unable to find group
+    # render: no matching entries in group file" (real failure, 2026-12-05,
+    # first boot attempt). 26 = video, 303 = render on this box, same pair the
+    # working radiance builds pin by number.
     group_add:
-    - video
-    - render
+    - "26"
+    - "303"
     security_opt:
-    - seccomp:unconfined
+    - seccomp=unconfined
     ipc: host
     environment:
       # HIP index only, deliberately NOT ROCR_VISIBLE_DEVICES too - the
