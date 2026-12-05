@@ -21,6 +21,18 @@ services:
     security_opt:
     - seccomp=unconfined
     ipc: host
+    # Unlimited memlock, same as the radiance builds: vLLM puts the model's
+    # 20.5 GB N-gram/PLE embedding table in PINNED host RAM
+    # (ngram_embedding.allocate_embedding_weight -> torch.empty(..., pin_memory=True))
+    # and the daemon default here is RLIMIT_MEMLOCK=8 MB, so the very first
+    # pinned allocation dies with "torch.AcceleratorError: CUDA error: out of
+    # memory / hipErrorOutOfMemory" during engine-core init (real failure,
+    # 2026-12-05 first boot - NOT a card-memory OOM: it happens before any
+    # weights land on the GPU).
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
     environment:
       # HIP index only, deliberately NOT ROCR_VISIBLE_DEVICES too - the
       # radiance-vllm-mxfp4 build's finding on this exact 3-GPU-node topology:
