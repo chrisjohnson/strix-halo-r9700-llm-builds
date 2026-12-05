@@ -1,5 +1,5 @@
 name: inkling-2-mini-iq4r-v4--radiance-hip-r9700-v1
-status: UNTESTED-BUT-DOWNLOADED
+status: WORKING
 derived:
   engine: radiance-hip-v2
   model: Inkling 2 Mini (StillDeadcode/inkling-2-mini-iq4r-v4, base thinkingmachines/Inkling-2-Mini)
@@ -61,3 +61,37 @@ derived:
     Weights: /var/lib/ai-models/radiance-inkling-2-mini-iq4r-v4
     (local-ai-machine download entry for StillDeadcode/inkling-2-mini-iq4r-v4,
     single file inkling-2-mini-iq4r-v4.rad, 15.50 GB).
+
+
+    REAL RESULTS (bench run 192, 2026-12-05, benchmarks/llm-inference-bench/
+    20261205T054806Z.json, 30s/cell, max_tokens 8192, ZERO errors):
+    decode aggregate tok/s - c1: 54.7/51.3/53.4/48.7 at ctx 0/16k/32k/64k;
+    c2: 89.3/82.0/75.8/61.9; c4: 132.2/118.6/110.1/97.2. The c8 cells are the
+    queue artifact again (max-num-seqs 4, so 8 streams are mostly waiting and
+    the "aggregate" is a prefill-side count - 163352 tok/s at ctx 0 is not a
+    decode number). TTFT c1: 0.084s at ctx 0 rising to 0.645/0.570/0.704s at
+    16k/32k/64k. Prefill: 8992/8498/7914/7108/5854 tok/s at 8k/16k/32k/64k/128k.
+    Unlike qwen4, decode SLOWS with depth here (54.7 -> 48.7 at c1, 89 -> 62 at
+    c2): the looped arch carries 48 KV instances (3 passes over the middle 12
+    layers) and radiance is not bounding the 20 sliding-window layers per
+    sequence, so per-token attention cost grows with context.
+
+    HEAD-TO-HEAD vs qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v1 on the same
+    card, same engine, same day (bench run 191, a clean reproduction of run 190:
+    c1 80.8/75.4/79.9/80.1, c4 ~204, prefill 14.1-15.1k tok/s): QWEN4 IS THE
+    FASTER BUILD ON THIS BOX by ~1.5x at c1 (80 vs 54), ~1.6-1.9x at c4 (204 vs
+    110-132) and ~1.8x on prefill (14.4k vs 8.0k), and it holds 512k context vs
+    this container's converted 200k ceiling. Inkling's advantage is memory and
+    host pressure, not speed: 13.02 GiB weights + 13.19 GiB i8 KV = 27.74 GiB of
+    the 31.86 GiB card with the FULL 4x200k pool reserved and no shrink, only
+    1.03 GiB host pool and 6.61 GiB pinned - versus qwen4's 17.66 + 10.45 GiB
+    plus a 19.07 GiB PLE table streamed off NVMe. The author's published 190-358
+    tok/s c1 numbers were tp: 2 across TWO R9700s; on one card they do not
+    transfer, which is consistent with the ~5x-less-compute-per-token estimate
+    being eaten by halved aggregate bandwidth and the unbounded-window KV cost.
+    Same PCIe caveat as qwen4: the dock link trains 16 GT/s x4 of 32 GT/s x16.
+
+    SMOKE TESTS (manual, before the bench): reasoning + arithmetic correct
+    (17*23=391, thinking block emitted), tool call emitted cleanly
+    (get_weather/Lisbon via tool_choice auto), vision correct (solid-colour
+    image identified). Loaded in 8.5 s.

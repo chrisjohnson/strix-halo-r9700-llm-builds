@@ -68,3 +68,8 @@ derived:
     itself WARNed runs 16 GT/s x4 of its 32 GT/s x16 capability at 38% busy.
     A --ngram-placement host test (pin the table in RAM, ~20 GiB) would
     isolate it.
+
+    REPRODUCIBILITY (bench run 191, 2026-12-05, 20261205T053404Z.json): rerun of
+    the identical config reproduces run 190 inside noise - c1 80.8/75.4/79.9/80.1
+    (was 82.2/80.2/80.5/80.1), c4 ~192-205, prefill 14.1-15.1k tok/s, zero
+    errors. The 80-82 sustained c1 figure is stable, not a lucky run.
