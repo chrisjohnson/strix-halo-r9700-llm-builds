@@ -1,5 +1,5 @@
 name: qwen4-35b-a3b-fp8--vllm-rocm-qwen4-r9700-v1
-status: UNTESTED-BUT-DOWNLOADED
+status: TESTED_NOT_VIABLE
 derived:
   engine: vllm-rocm-qwen4-v1
   model: Qwen4-35B-A3B (Qwen/Qwen4-35B-A3B-FP8)
@@ -51,3 +51,43 @@ derived:
     documented for MI350X/MI355X only. PORT 8013: next free in the vLLM 8000-8099
     family (8000-8012 in use). Weights: /var/lib/ai-models/qwen4-35b-a3b-fp8
     (local-ai-machine download entry 204ac03).
+
+    FIRST-BOOT RESULT (2026-12-05, four boots, all through git + a flake pin bump):
+    DOES NOT BOOT on this box as it currently stands. Three blockers were found and
+    two were fixed in place; the third is structural:
+    (a) FIXED - `group_add: [video, render]` (copied from the older vllm-therock
+        builds) aborts container create with "unable to find group render: no
+        matching entries in group file"; this image needs numeric GIDs like every
+        radiance build ("26"/"303").
+    (b) FIXED - VLLM_USE_RUST_FRONTEND=1 (vLLM's own qwen4 recipe) aborts before
+        the engine starts: the ROCm image ships no vllm-rs binary.
+    (c) STRUCTURAL - the 20.5 GB N-gram/PLE table. vLLM allocates it as
+        torch.empty(..., pin_memory=True) in
+        vllm/models/qwen4_exp/common/ngram_embedding.py:746, during engine-core
+        construction, and on this box that call returns hipErrorOutOfMemory. It is
+        NOT a card-memory OOM (nothing has touched the GPU yet) and it is NOT a
+        rlimit problem: `docker inspect` confirms memlock soft/hard = -1 in the
+        container, and raising it changed nothing. Sampling /proc/meminfo across a
+        whole boot attempt shows MemAvailable never fell below 21.0 GiB (MemFree
+        ~8.3 GiB) - the allocation is refused outright, not out-competed while it
+        fills. The reason is that the standing APU build
+        (qwen3.8-flash-next-hgnv2-yarn1m-kv8--halogen-0.20.5-strix-apu-v1) runs
+        flash_serve with ~62 GiB of weights LOCKED and ~70 GiB mapped on a
+        124 GiB unified-memory box, so there is no room left to lock another 20.5
+        GiB. Both of vLLM's own escapes are closed here: `--engram-config
+        {"disk_offload": true}` is rejected at config validation with "disk_offload
+        requires a Qwen4Exp model on CUDA" (vllm/config/engram.py
+        verify_model_config gates it on current_platform.is_cuda()), and
+        `{"cpu_offload": false}` would move the same 20.5 GB onto a 32 GiB card
+        that already needs ~22-23 GB for weights. `use_thp: false` was also tried
+        and made no difference.
+    CONSEQUENCE: none of the four OPEN RISKS above were ever reached - mxfp4-on-
+    gfx1201 kernels, fp8 KV acceptance, the 524288 ceiling and MTP acceptance are
+    all still unmeasured, because the process dies before weight loading.
+    THE ONE EXPERIMENT THAT COULD FLIP THIS: stop the standing flash-next APU
+    build (frees ~62 GiB of locked host RAM), boot this build, then restore it.
+    Deliberately not done unilaterally - flash-next is the box's standing
+    production model and the `big-moe` litellm role, i.e. the model agent
+    sessions including this one are served by. Radiance's default
+    `--ngram-placement disk` (stream the PLE table from NVMe instead of locking
+    it) is precisely why the qwen4 radiance build fits and this one does not.
