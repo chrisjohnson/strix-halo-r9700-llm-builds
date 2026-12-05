@@ -40,3 +40,13 @@ derived:
 
     PORT 8217: radiance range (standing swift build is 8216), outside llama.cpp's
     8100-8199.
+
+    V1 CONFIG-MOUNT TRAP (2026-12-05, bench run 189): first boot from the store
+    path was healthy (512k, i8 KV, MTP-3, tools+vision smoke-passed, ~205 tok/s
+    single-stream), but the bench's own `modelctl up` recreated the container
+    from /bench and the relative ./radiance.yaml bind resolved in the HOST
+    namespace where /bench doesn't exist - docker auto-created an empty file,
+    radiance exited 2 ("the file is empty"). Fixed by mounting the config via
+    the absolute /etc/local-ai-machine-components symlink (see compose
+    comment). Any future build adding a sibling config file must use that
+    absolute form, never a relative bind.

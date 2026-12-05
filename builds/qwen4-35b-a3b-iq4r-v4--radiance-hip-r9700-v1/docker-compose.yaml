@@ -28,9 +28,16 @@ services:
     - ROCR_VISIBLE_DEVICES=1
     volumes:
     - /var/lib/ai-models/radiance-qwen4-35b-a3b-iq4r-v4:/models:ro
-    # 2.5.0 is config-file-only (pre-2.0 CLI flags rejected); the yaml lives
-    # next to this compose file and travels with the flake pin.
-    - ./radiance.yaml:/config/radiance.yaml:ro
+    # 2.5.0 is config-file-only (pre-2.0 CLI flags rejected). NOT a relative
+    # ./ bind: when llm-inference-bench drives this compose from inside its own
+    # container (-f /bench/builds/.../docker-compose.yaml), the daemon resolves
+    # relative sources in the HOST namespace, where /bench doesn't exist - it
+    # silently auto-creates an empty file and radiance dies with "the file is
+    # empty" (real failure, run 189, 2026-12-05). The absolute path below is the
+    # flake-pinned copy via configuration.nix's linkComponentCompose symlink:
+    # host-namespace-valid from every caller, world-readable, and travels with
+    # the pin exactly like the relative form was meant to.
+    - /etc/local-ai-machine-components/strix-halo-r9700-llm-builds/builds/qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v1/radiance.yaml:/config/radiance.yaml:ro
     command: >-
       --config /config/radiance.yaml
     ports:
