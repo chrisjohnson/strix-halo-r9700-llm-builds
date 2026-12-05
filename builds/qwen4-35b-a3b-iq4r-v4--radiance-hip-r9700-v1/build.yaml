@@ -1,5 +1,5 @@
 name: qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v1
-status: UNTESTED-BUT-DOWNLOADED
+status: WORKING
 derived:
   engine: radiance-hip-v2
   model: Qwen4-35B-A3B (davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4)
@@ -47,6 +47,24 @@ derived:
     from /bench and the relative ./radiance.yaml bind resolved in the HOST
     namespace where /bench doesn't exist - docker auto-created an empty file,
     radiance exited 2 ("the file is empty"). Fixed by mounting the config via
-    the absolute /etc/local-ai-machine-components symlink (see compose
+    the     absolute /etc/local-ai-machine-components symlink (see compose
     comment). Any future build adding a sibling config file must use that
     absolute form, never a relative bind.
+
+    REAL RESULTS (bench run 190, 2026-12-05, benchmarks/llm-inference-bench/
+    20261205T004750Z.json, 30s/cell, max_tokens 8192, zero errors):
+    decode aggregate tok/s - c1: 82.2/80.2/80.5/80.1 at ctx 0/16k/32k/64k
+    (FLAT with depth - the hybrid arch doing its job), c2: ~129, c4: ~205.
+    c8 cells are queue-distorted, not decode: max-num-seqs 4 means 87% queue
+    fraction and 41s TTFT there, the 8161 "aggregate" is a prefill-side count;
+    real c8 wall-clock is ~379 tok/s. TTFT c1 0.048s (ctx 0) -> 0.131s (64k).
+    MEMORY: VRAM 17.66 GiB weights (15.59 of it experts) + 10.45 GiB i8 KV
+    (887,744 tokens = 1.7 full 512k sessions) of the 31.86 GiB card; host
+    cgroup only 7.44 GiB - the 19.07 GiB PLE table streams from NVMe via mmap
+    (--ngram-placement disk default), NOT pinned as davetha's README warned.
+    CAVEAT worth a follow-up: sustained c1 decode (80-82) is well under
+    davetha's short-burst BetterBench medians (168-231) - prime suspect is
+    the PLE random-read stream over the eGPU dock's PCIe link, which radiance
+    itself WARNed runs 16 GT/s x4 of its 32 GT/s x16 capability at 38% busy.
+    A --ngram-placement host test (pin the table in RAM, ~20 GiB) would
+    isolate it.
