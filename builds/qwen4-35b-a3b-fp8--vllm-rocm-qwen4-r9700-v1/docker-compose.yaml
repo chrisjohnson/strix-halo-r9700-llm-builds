@@ -56,6 +56,18 @@ services:
     - vllm-qwen4-35b-a3b-fp8-cache:/root/.cache/vllm
     # api_server-style command (the image's entrypoint is the OpenAI server;
     # the model path is the first positional arg, per vLLM's own qwen4 blog).
+    #
+    # --engram-config disk_offload (2026-12-05, second boot): the default
+    # cpu_offload path allocates the 20.5 GB N-gram/PLE table with
+    # pin_memory=True and dies with hipErrorOutOfMemory on this box EVEN WITH
+    # memlock unlimited (verified in `docker inspect` Ulimits) — 124 GB of
+    # unified Strix Halo RAM with ~25 GB available and the amdgpu TTM pool
+    # already holding ~70 GB for the co-located APU engine is not the same
+    # thing as 20.5 GB of lockable pages. vLLM's own answer is disk_offload:
+    # "Keep Qwen4Exp PLE tables in the checkpoint files and read each step's
+    # rows on the host instead of allocating the table" — i.e. exactly what the
+    # radiance build does with its .rad PLE stream, so the two builds stay
+    # comparable. Takes precedence over cpu_offload.
     command: >-
       /models/qwen4-35b-a3b-fp8
       --served-model-name qwen4-35b-a3b-fp8-r9700-vllm
@@ -66,6 +78,7 @@ services:
       --max-model-len 524288
       --kv-cache-dtype fp8
       --quantization-config '{"moe":"mxfp4"}'
+      --engram-config '{"disk_offload": true}'
       --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4
       --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true,"draft_lm_head_quantization":"fp8"}'
     ports:
