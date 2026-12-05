@@ -1,0 +1,63 @@
+name: inkling-2-mini-iq4r-v4--radiance-hip-r9700-v1
+status: UNTESTED-BUT-DOWNLOADED
+derived:
+  engine: radiance-hip-v2
+  model: Inkling 2 Mini (StillDeadcode/inkling-2-mini-iq4r-v4, base thinkingmachines/Inkling-2-Mini)
+  params: 26.4B (looped: middle 12 of 24 layers applied 3x) + bundled DFlash2 drafter
+  active_params: 3.4B routed (~5.4B effective per token incl. the loop passes)
+  quant: IQ4R-V4 (GPTQ 4-bit trellis on all 128 routed experts x 24 layers, rotated int8 attention/head/embedding, bf16 vision tower)
+  mtp: false
+  dflash: true
+  target_gpu: r9700-egpu-dock
+  notes: >-
+    Inkling 2 Mini on the R9700, requested by Chris 2026-12-05 as "a comparable
+    r9700 build" to qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v1 - same engine,
+    same card, same IQR-V4 quant family, same size class (26.4B/3.4B-active looped
+    MoE vs 35B/3B-active hybrid), so the two bench head-to-head directly.
+
+    THIS BUILD REVERSES A PRIOR NEGATIVE FINDING. local-ai-machine
+    knowledge/research/2026-12-01-inkling-2-mini-vs-radiance-r9700.md concluded
+    "Radiance: no - a brand-new looped arch with per-pass caches and a DSpark
+    drafter is not supported and there is no roadmap signal", which was true when
+    written and is now obsolete: radiance ships `arch/inkling2`
+    (docs/ARCHITECTURES.md: "Inkling 2 Mini loop backbone, relative attention
+    (RADIANCE_REL_COMPACT_MIN), vision, DFlash2, hc=1 control vector") and
+    StillDeadcode published this container four days later. Needs radiance >=
+    2.3.0; the box already pins 2.5.0 for the qwen4 build, so no new image.
+
+    WHAT THE MODEL IS: Thinking Machines Lab, 2026-11-17, Apache 2.0. Looped
+    transformer MoE - 24 layers, 128 routed experts top-8, hybrid attention (20
+    sliding-window + 4 full), 24 Q / 8 KV heads, head dim 96, hidden 2304, 23-block
+    ViT, nominal 1M context. Trained natively at NVFP4 (layers 0-19) + MXFP8
+    (20-23), so this container dequantises the release's own weights exactly and
+    re-fits the experts with GPTQ against Hessians recorded from the model itself;
+    reported quality vs the release: mean KL 0.0066, 97.6% top-1 agreement,
+    perplexity 2.896 vs 2.884 reference. The drafter is incoai's DFlash2 (five
+    layers, a 7-token block in one pass from four of the target's hidden states,
+    candidate selector over top-16 per position), bundled in the same .rad.
+
+    MEMORY MATH (32 GiB card): 14.43 GiB container total - far lighter than the
+    qwen4 build's 42.73 GB, and with NO PLE/n-gram table to stream from NVMe or
+    pin in host RAM, which was the single biggest caveat recorded against the
+    qwen4 radiance result (its sustained c1 80-82 tok/s is well under the author's
+    short-burst 168-231, prime suspect the PLE random-read stream over the dock's
+    16 GT/s x4 link). Rough split: ~11-12 GiB of text weights on-card after
+    `vision-tower-placement: ram`, i8 KV at ~1.7 KiB x 48 layer-instances
+    = ~81 KiB/token => ~16 GiB at 200k. That is the tight part of this build and
+    the first boot's memory ledger decides whether 200k holds or has to come down
+    (the author's own tested shape is tp: 2 across two cards at 200k; the card
+    says tp: 1 fits one 32 GB card, unverified here).
+
+    AUTHOR'S PUBLISHED SPEEDS (2x R9700, tp: 2, i8 KV, 200k, DFlash2 depth 7,
+    adaptive window, medians of two interleaved rounds): essays c1 190 / c4 427 /
+    c8 658 tok/s; code c1 240 / c4 550 / c8 790; arithmetic c1 358 / c4 811 /
+    c8 1116. Single-card numbers will be lower - the same weights are read per
+    token on one card instead of being split across two - so treat these as an
+    upper bound, not a target.
+
+    PORT 8229: next free in the radiance range (standing swift 8216, qwen4 radiance
+    8217, llama.cpp/halogen family runs to 8228).
+
+    Weights: /var/lib/ai-models/radiance-inkling-2-mini-iq4r-v4
+    (local-ai-machine download entry for StillDeadcode/inkling-2-mini-iq4r-v4,
+    single file inkling-2-mini-iq4r-v4.rad, 15.50 GB).

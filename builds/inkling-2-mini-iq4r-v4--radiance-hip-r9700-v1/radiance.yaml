@@ -1,0 +1,47 @@
+# radiance 2.5.0 config for inkling-2-mini-iq4r-v4--radiance-hip-r9700-v1.
+# 2.5.0 is config-file-only (pre-2.0 CLI flags are rejected), so this file is the
+# whole launch surface. Schema: radiance docs/GUIDE.md section 2; arch support:
+# docs/ARCHITECTURES.md `arch/inkling2` ("Inkling 2 Mini loop backbone, relative
+# attention (RADIANCE_REL_COMPACT_MIN), vision, DFlash2, hc=1 control vector").
+# The serve block below is the container card's own recommended shape
+# (StillDeadcode/inkling-2-mini-iq4r-v4 README "Serve"), with tp: 2 -> tp: 1 for
+# this box's single R9700 and max-num-seqs 8 -> 4 (their 8 was across two cards).
+server:
+  host: 0.0.0.0
+  port: 8080
+
+memory:
+  # ROCR_VISIBLE_DEVICES=1 hides the Strix Halo iGPU, so the R9700 is the only
+  # (index 0) card here - same pattern as the standing swift and qwen4 builds.
+  gpu-headroom-mib: 96
+  # Box is RAM-tight (the standing flash-next build maps ~62 GiB of checkpoint);
+  # keep the OS reserve modest. Inkling has no PLE/n-gram table at all, so this
+  # build needs far less host RAM than the qwen4 one.
+  host-headroom-mib: 2048
+
+models:
+  inkling-2-mini:
+    model: /models/inkling-2-mini-iq4r-v4.rad
+    tp: 1
+    # The container was converted with --max-ctx 200000 and the card's tested
+    # shape is 200k, so this is the author-validated ceiling, not a stretch.
+    # (Nominal arch ceiling is 1M; on 32 GiB the i8 KV pool cannot reach it -
+    # see local-ai-machine knowledge/research/2026-12-01-inkling-2-mini-vs-radiance-r9700.md.)
+    max-model-len: 200000
+    # "reduce to 4-8 on large hybrid/MoE models" (GUIDE.md); the looped arch
+    # carries 48 KV + 48 conv-state instances (3 passes over the middle 12
+    # layers), so per-slot state is the expensive part at 8 concurrent slots.
+    max-num-seqs: 4
+    kv-cache-dtype: i8
+    # f32 recurrent/conv state: lossless, and small next to the KV pool here.
+    state-cache-dtype: f32
+    # DFlash2 is bundled in the .rad: five drafter layers draft a block of seven
+    # tokens in one pass from four of the target's hidden states.
+    num-speculative-tokens: 7
+    draft-window: adaptive
+    # frees VRAM for the KV pool (the swift/qwen4 radiance builds' proven lever);
+    # the 23-block bf16 vision tower is only touched on image requests.
+    vision-tower-placement: ram
+    # smaller prefill chunk = smaller activation arena carved off VRAM
+    max-num-batched-tokens: 4096
+    prefix-cache-mib: 2048

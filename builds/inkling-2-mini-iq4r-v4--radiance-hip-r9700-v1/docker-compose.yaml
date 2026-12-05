@@ -1,0 +1,40 @@
+# inkling-2-mini-iq4r-v4--radiance-hip-r9700-v1: Radiance 2.5.0 (HIP/ROCm, RDNA4)
+# on the R9700 only, tp 1, 200k context, int8 KV, DFlash2 depth 7 (adaptive window).
+# See build.yaml for the engine, memory and port rationale.
+# No `com.local-ai-machine.always-up` label: not part of the standing set.
+name: docker
+services:
+  inkling-2-mini-iq4r-v4--radiance-hip-r9700-v1:
+    image: docker.io/stilldeadcode/radiance:2.5.0
+    container_name: inkling-2-mini-iq4r-v4--radiance-hip-r9700-v1
+    init: true
+    user: "1000:1000"
+    devices:
+    - /dev/kfd:/dev/kfd
+    - /dev/dri:/dev/dri
+    group_add:
+    - "26"
+    - "303"
+    security_opt:
+    - seccomp=unconfined
+    ulimits:
+      memlock: -1
+    mem_limit: 28g
+    oom_score_adj: 500
+    stop_grace_period: 60s
+    environment:
+    # ROCR only (not HIP too) - the radiance engine's own device filter; the
+    # standing swift build and the qwen4 radiance build use exactly this and it
+    # is proven on this box.
+    - ROCR_VISIBLE_DEVICES=1
+    volumes:
+    - /var/lib/ai-models/radiance-inkling-2-mini-iq4r-v4:/models:ro
+    # Absolute, NOT relative ./ - the run-189 lesson recorded in the qwen4
+    # radiance build: llm-inference-bench drives this compose from inside its
+    # own container (-f /bench/...), where a relative source resolves in the
+    # HOST namespace, silently auto-creates an empty file, and radiance exits 2.
+    - /etc/local-ai-machine-components/strix-halo-r9700-llm-builds/builds/inkling-2-mini-iq4r-v4--radiance-hip-r9700-v1/radiance.yaml:/config/radiance.yaml:ro
+    command: >-
+      --config /config/radiance.yaml
+    ports:
+    - 127.0.0.1:8229:8080
