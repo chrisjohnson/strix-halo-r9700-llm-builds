@@ -28,7 +28,13 @@ services:
       # already-filtered one-device list and torch.cuda.is_available() silently
       # returns False. HIP index 1 is the R9700 (0 is the Strix Halo iGPU).
       HIP_VISIBLE_DEVICES: "1"
-      VLLM_USE_RUST_FRONTEND: "1"
+      # VLLM_USE_RUST_FRONTEND deliberately NOT set (the official qwen4 recipe
+      # turns it on): vllm/vllm-openai-rocm:qwen4 does not ship the vllm-rs
+      # binary, so enabling it aborts before the engine even parses the model -
+      # "FileNotFoundError: VLLM_RUST_FRONTEND_PATH=auto but the vllm-rs binary
+      # was not found at .../dist-packages/vllm/vllm-rs" (real failure, 2026-12-05
+      # first boot). The Python frontend is the default and is what the ROCm
+      # image is built and tested against.
     volumes:
     - /var/lib/ai-models:/models:ro
     # NOT external:true unlike the older vllm builds' hand-created cache volumes:

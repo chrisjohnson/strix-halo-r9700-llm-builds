@@ -44,7 +44,9 @@ derived:
     fp8 is the MI350 recipe's value).
 
     FLAGS: qwen4 tool-call/reasoning parsers + MTP-3 + prefix caching per vLLM's
-    official qwen4 recipe; VLLM_USE_RUST_FRONTEND=1 per the same; chunked prefill
+    official qwen4 recipe; VLLM_USE_RUST_FRONTEND NOT set - the ROCm image
+    ships no vllm-rs binary and the server aborts at import if it is enabled
+    (measured 2026-12-05); chunked prefill
     kept from the box's older vllm builds. --monokernel deliberately NOT set:
     documented for MI350X/MI355X only. PORT 8013: next free in the vLLM 8000-8099
     family (8000-8012 in use). Weights: /var/lib/ai-models/qwen4-35b-a3b-fp8
