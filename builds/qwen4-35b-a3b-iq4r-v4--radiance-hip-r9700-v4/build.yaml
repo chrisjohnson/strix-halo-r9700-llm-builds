@@ -1,5 +1,5 @@
 name: qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v4
-status: UNTESTED
+status: WORKING
 derived:
   engine: radiance-hip-v2
   model: Qwen4-35B-A3B (davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4)
@@ -114,3 +114,24 @@ derived:
     the identical config reproduces run 190 inside noise - c1 80.8/75.4/79.9/80.1
     (was 82.2/80.2/80.5/80.1), c4 ~192-205, prefill 14.1-15.1k tok/s, zero
     errors. The 80-82 sustained c1 figure is stable, not a lucky run.
+
+    RESULT (2026-12-07, first boot after two refusals): **the pin works and it is
+    the whole story of this model on this box.** Ledger confirms
+    `placement: n-gram table (19.07 GiB) ram: as asked`. Manual c1 greedy probe,
+    600 tokens x 3 prompts: **178.3 / 189.6 / 211.9 tok/s** - against 87.6 tok/s
+    measured for the identical weights+flags with the table on disk (v2, bench run
+    194). That is **2.0-2.4x**, and it lands exactly on davetha's published
+    single-card 199-215 tok/s, which settles the long-standing "why is our
+    sustained decode half the author's burst number" caveat recorded against runs
+    190/191: it was never the PCIe x4 link and never the quant, it was radiance
+    choosing `disk` because this box is ~2 GiB short of the lockable room `auto`
+    demands.
+    COSTS PAID to fund it, both real: prefix-cache-mib 2048->0 (no host tier for
+    evicted KV, so a returning conversation re-prefills instead of restoring) and
+    vision-tower-placement ram->vram (KV pool now backs 36% of the 4x512k worst
+    case / 1.4 full-length sessions, down from 40% / 1.7). checkpoint-dtype bf16
+    was tried and is REJECTED by the 2.6.0 image's YAML parser despite being in
+    GUIDE.md: "models.qwen4-35b-a3b.checkpoint-dtype is not a key (did you mean
+    checkpoint-slots?)".
+    SMOKE: tool call clean (get_weather/Lisbon), reasoning + arithmetic correct.
+    Formal bench: run 197 (with v3 as the engine/flags control in run 196).
