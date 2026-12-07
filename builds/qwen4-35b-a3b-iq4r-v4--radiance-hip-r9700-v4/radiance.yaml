@@ -16,7 +16,7 @@ memory:
   gpu-headroom-mib: 768
   # Box is RAM-tight (flash-next pins ~62 GiB); the PLE n-gram table alone is
   # 19.07 GiB of pinned host RAM, so keep the OS reserve modest.
-  host-headroom-mib: 512
+  host-headroom-mib: 256
 
 models:
   qwen4-35b-a3b:
@@ -34,18 +34,28 @@ models:
     state-cache-dtype: f32
     num-speculative-tokens: 2
     checkpoint-slots: 32
+    # 2.6.0 key: snapshots at bf16 instead of f32 ("the live state stays f32"),
+    # so the same pinned memory holds about twice the snapshots.
+    checkpoint-dtype: bf16
     draft-window: adaptive
     # THE BIG LEVER. Every published single-card qwen4 config pins the 19.07 GiB
     # n-gram table in host RAM; radiance's `auto` put ours on disk because the
     # lockable-room check was short by ~2.1 GiB ("23.26 GiB of memory is
     # available, 4.29 GiB more is still to be allocated ... this wants 19.07 GiB
-    # with 2.00 GiB to spare"). Funded here by host-headroom-mib 2048->512
-    # (+1.5 GiB) and prefix-cache-mib 2048->512 (+1.5 GiB) and checkpoint-slots
-    # capped at 32 instead of auto. Explicit `ram` REFUSES to start rather than
-    # silently falling back, so this build either proves the pin or fails loudly.
+    # with 2.00 GiB to spare"). Funded here by host-headroom-mib 2048->256,
+    # prefix-cache-mib 2048->0, checkpoint-slots auto->32 and checkpoint-dtype
+    # bf16. A first cut at 512/512 was still refused, by 0.68 GiB ("23.14 GiB
+    # available, 4.25 GiB more is still to be allocated, wants 19.07 GiB with
+    # 512.00 MiB to spare"), so every discretionary host consumer is off.
+    # Explicit `ram` REFUSES to start rather than silently falling back to disk,
+    # so this build either proves the pin or fails loudly. Next trims if the
+    # margin is still not enough, in order: vision-tower-placement vram (gives
+    # back the 852 MiB the towers hold in host RAM, costs ~0.8 GiB of KV),
+    # max-num-seqs 4->3 (smaller host activation arenas + fewer slots),
+    # max-model-len 524288->262144 (halves the auto checkpoint demand).
     ngram-placement: ram
     # frees ~0.9 GiB of VRAM for KV (swift build's proven lever)
     vision-tower-placement: ram
     # smaller prefill chunk = smaller activation arena carved off VRAM
     max-num-batched-tokens: 4096
-    prefix-cache-mib: 512
+    prefix-cache-mib: 0
