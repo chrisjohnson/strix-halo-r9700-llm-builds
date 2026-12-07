@@ -34,9 +34,6 @@ models:
     state-cache-dtype: f32
     num-speculative-tokens: 2
     checkpoint-slots: 32
-    # 2.6.0 key: snapshots at bf16 instead of f32 ("the live state stays f32"),
-    # so the same pinned memory holds about twice the snapshots.
-    checkpoint-dtype: bf16
     draft-window: adaptive
     # THE BIG LEVER. Every published single-card qwen4 config pins the 19.07 GiB
     # n-gram table in host RAM; radiance's `auto` put ours on disk because the
@@ -54,8 +51,14 @@ models:
     # max-num-seqs 4->3 (smaller host activation arenas + fewer slots),
     # max-model-len 524288->262144 (halves the auto checkpoint demand).
     ngram-placement: ram
-    # frees ~0.9 GiB of VRAM for KV (swift build's proven lever)
-    vision-tower-placement: ram
+    # INVERTED vs v1-v3 on purpose: the towers are 852 MiB a rank of PINNED HOST
+    # RAM here, which is exactly the budget the 19.07 GiB table needs. Putting
+    # them back on the card costs ~0.85 GiB of KV VRAM and buys 0.83 GiB of
+    # lockable host RAM. (checkpoint-dtype bf16 was tried first and is rejected
+    # by this build's parser: "models.qwen4-35b-a3b.checkpoint-dtype is not a
+    # key (did you mean checkpoint-slots?)" - documented in GUIDE.md, not
+    # accepted in the 2.6.0 image's YAML.)
+    vision-tower-placement: vram
     # smaller prefill chunk = smaller activation arena carved off VRAM
     max-num-batched-tokens: 4096
     prefix-cache-mib: 0
