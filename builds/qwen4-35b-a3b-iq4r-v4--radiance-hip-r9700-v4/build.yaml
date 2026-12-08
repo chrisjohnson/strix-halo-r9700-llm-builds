@@ -135,3 +135,16 @@ derived:
     checkpoint-slots?)".
     SMOKE: tool call clean (get_weather/Lisbon), reasoning + arithmetic correct.
     Formal bench: run 197 (with v3 as the engine/flags control in run 196).
+    BENCH RESULT (run 197, 2026-12-07, 20261207T230142Z.json, 0 errors): c1 mean
+    99.4 (102.1/96.9/99.5/99.1), c2 mean 161.5, c4 mean 250.9, prefill
+    14778/13850/13679. Best of the four formal runs: v1 78.6 < v2 89.4 < v3 97.1 <
+    v4 99.4 at c1. IMPORTANT CAVEAT FOUND AFTER THE RUN: the bench's absolute c1
+    number understates what this container does on a long single generation -
+    manual probes on the SAME running container measured 189-212 tok/s at 1000-8192
+    tokens (greedy 195.3, and 186.5 at the model's own temp 1.0 / top_p 0.95 /
+    top_k 20 defaults, so it is not a sampling artifact), against the bench's 102.1
+    for c1/ctx0 (3432 tokens in 33.6 s wall, num_completed 1). Unreconciled; the
+    cross-build ORDERING is still trustworthy because every build was measured the
+    same way, but do not read "99 tok/s" as this box's ceiling for qwen4.
+    Also: v4 is still on the 2.5.0 image (the 2.6.0 bump landed only on v3), which
+    is why v5 exists.

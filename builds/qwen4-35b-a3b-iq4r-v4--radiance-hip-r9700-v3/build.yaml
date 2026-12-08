@@ -118,3 +118,11 @@ derived:
     the identical config reproduces run 190 inside noise - c1 80.8/75.4/79.9/80.1
     (was 82.2/80.2/80.5/80.1), c4 ~192-205, prefill 14.1-15.1k tok/s, zero
     errors. The 80-82 sustained c1 figure is stable, not a lucky run.
+    BENCH RESULT (run 196, 2026-12-07, 20261207T224716Z.json, 0 errors): c1 mean
+    97.1 tok/s (98.7/98.1/96.4/95.3 at ctx 0/16k/32k/64k), c2 mean 152.3, c4 mean
+    240.3 excluding one 1869.7 artifact cell at c4/32k, prefill 14740/13888/13725
+    at 8k/64k/128k. vs v2 (same weights, 2.5.0, depth 2, disk): c1 +8.6%, c2 +2.3%,
+    c4 +2.7%. So the 2.6.0 engine bump plus checkpoint-slots 32 / gpu-headroom 768 /
+    adaptive window is worth ~+9% single-stream on the DISK path - it does not
+    reproduce the #964/#900 regressions on this box. NOTE v3 is NOT the fastest
+    build; v4 (same flags + the table pinned in RAM) beat it.
