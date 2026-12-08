@@ -1,0 +1,142 @@
+name: qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v5
+status: UNTESTED
+derived:
+  engine: radiance-hip-v2
+  model: Qwen4-35B-A3B (davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4)
+  params: 35B (+20.5B N-gram PLE table, +2B MTP)
+  active_params: 3B
+  quant: IQ4R-V4 (GPTQ 4-bit trellis routed experts, 5-bit trellis widest trunk inputs, rotated int8 trunk, E4M3 PLE table in pinned host RAM)
+  mtp: true
+  dflash: false
+  target_gpu: r9700-egpu-dock
+  notes: >-
+    v5 = v4 + the radiance 2.6.0 image. v4 was cut from v2 and only v3 got the
+    2.6.0 bump, so v4 is still running 2.5.0 with the table pinned. v3 showed
+    2.6.0 + checkpoint-slots 32 + gpu-headroom 768 + adaptive window is worth
+    +8.6% c1 over v2 on the disk path (97.1 vs 89.4), so the two wins should
+    stack: this is the "everything good" build and the candidate to promote.
+    v4 = v3 with the n-gram table PINNED IN HOST RAM instead of streamed from
+    NVMe (`ngram-placement: ram`). This is the single biggest suspected reason our
+    sustained c1 decode (80-88 tok/s) sits at ~40% of what the weight author
+    measures on the same card (199-215 tok/s): every published single-card qwen4
+    config pins the table, davetha's card text says so explicitly ("E4M3 n-gram
+    table (kept in host RAM)", "the host needs ~21 GiB free RAM and memlock
+    unlimited"), and radiance's `auto` refused it on this box by ~2.1 GiB.
+    Funded by three trims of the lockable-room budget (engine_bringup.cpp
+    lockable_room(): MemAvailable must cover tp*host-pool + prefix-cache-mib +
+    checkpoint slots + host activation arenas + host-headroom-mib + the table):
+      - memory.host-headroom-mib 2048 -> 512            (+1.5 GiB)
+      - prefix-cache-mib         2048 -> 512            (+1.5 GiB)
+      - checkpoint-slots         auto -> 32             (~1.2 GiB)
+    Explicit `ram` REFUSES to start rather than falling back to disk, so this
+    build either proves the pin or fails loudly - there is no silent middle.
+    NOT used, held back as further levers if the pin lands: checkpoint-dtype bf16
+    (halves snapshot bytes), checkpoint-dir (moves snapshots to a sparse file so
+    only a 2-slot pinned ring counts), kv-cache-dtype i4r/i6r (qwen4exp serves
+    them; 1/2 and 3/4 of i8's KV bytes at 512k), vision-tower-placement vram
+    (gives the ~0.86 GiB it holds in host RAM back to the table budget).
+    v2 = v1 with ONE change: num-speculative-tokens 3 -> 2. davetha updated
+    davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4 at 2026-12-04T17:29Z ("MTP depth 2;
+    speculative-depth table") with a same-card depth sweep on one R9700:
+
+        num-speculative-tokens   mean decode   chat  prose  code   aggregate @1/2/4/8
+        0                        138           139   138    138    136 / 225 / 338 / 330
+        2  (their shipped yaml)  215           203   178    225    206 / 322 / 455 / 450
+        3                        204           168   168    207    199 / 295 / 426 / 422
+        4                        192           173   157    200    183 / 270 / 386 / 382
+        spec-ngram: 4            147           137   135    151    142 / 228 / 331 / 334
+
+    i.e. the MTP head's best operating point is TWO draft steps, not three: +5.4%
+    mean decode and +3.5% single-stream aggregate over depth 3, and depth 4 is
+    already worse than 3. v1 was authored from the pre-update card, which quoted
+    depth-3 numbers as the tested shape, so this is a card correction, not a
+    guess. The .rad itself is byte-identical to v1's (42,733,756,416 B, unchanged
+    in the repo since), so nothing about the weights moved - only how many MTP
+    steps the drafter head is run for. Everything else in this file below is
+    inherited verbatim from v1 and its numbers are v1's (depth 3) until v2's own
+    bench run lands.
+
+    Day-of-release radiance build for Qwen4-35B-A3B (2026-12-04, Chris's request;
+    this is the build the whole qwen4 download was for). davetha's calibrated
+    IQR-V4 container (42.73 GB .rad, local-ai-machine download entry d426b83) -
+    the ONLY single-R9700 radiance repack: StillDeadcode's own iq8r-df2 (58.2 GB)
+    and davetha's IQ8R are tp:2 two-card recipes and this box has one R9700.
+
+    ENGINE: stilldeadcode/radiance:2.5.0 (qwen4 support = upstream PR 801; the
+    box's standing swift build pins 1.14.0). 2.5.0 rejects pre-2.0 CLI flags, so
+    launch config is the sibling radiance.yaml mounted into the container -
+    it travels with the flake pin like everything else.
+
+    MEMORY MATH (32 GiB card): validated export per radiance docs/QWEN4-35B.md is
+    39.27 GiB total of which the PLE n-gram table is 19.07 GiB served from PINNED
+    HOST RAM (davetha: host needs ~21 GiB free + unlimited memlock) => ~20.2 GiB
+    on-card weights. KV: only 10 of 40 layers hold full KV (2 heads x 256 dim),
+    i8 = ~10 KiB/token => ~5 GiB at 524288; DeltaNet f32 state ~60 MiB/slot x 4
+    slots; vision tower placed in RAM (-~0.9 GiB); prefill chunk 4096 to keep the
+    activation arena small. Estimated ~26-27 GiB of 32 - fits ONLY with the
+    standing swift1.5 build stopped (it holds 30.78 GiB of the card). Author's
+    own tested target was 200K; 512K is Chris's ask, first boot decides (the
+    swift build's v1-v17 history is the template for this kind of ceiling hunt).
+
+    VALIDATED SHAPE (docs/QWEN4-35B.md): TP1 + int8 KV + 3 speculative tokens
+    generation-checked on one R9700 by the author (correct completion + 6/18
+    draft accepts + two solid-color images identified correctly). RDNA4 kernel
+    catalogue covers the 8-q-heads-per-kv-head + 4-token-QSA-page combination
+    for bf16 and int8 caches.
+
+    PORT 8217: radiance range (standing swift build is 8216), outside llama.cpp's
+    8100-8199.
+
+    V1 CONFIG-MOUNT TRAP (2026-12-05, bench run 189): first boot from the store
+    path was healthy (512k, i8 KV, MTP-3, tools+vision smoke-passed, ~205 tok/s
+    single-stream), but the bench's own `modelctl up` recreated the container
+    from /bench and the relative ./radiance.yaml bind resolved in the HOST
+    namespace where /bench doesn't exist - docker auto-created an empty file,
+    radiance exited 2 ("the file is empty"). Fixed by mounting the config via
+    the     absolute /etc/local-ai-machine-components symlink (see compose
+    comment). Any future build adding a sibling config file must use that
+    absolute form, never a relative bind.
+
+    REAL RESULTS (bench run 190, 2026-12-05, benchmarks/llm-inference-bench/
+    20261205T004750Z.json, 30s/cell, max_tokens 8192, zero errors):
+    decode aggregate tok/s - c1: 82.2/80.2/80.5/80.1 at ctx 0/16k/32k/64k
+    (FLAT with depth - the hybrid arch doing its job), c2: ~129, c4: ~205.
+    c8 cells are queue-distorted, not decode: max-num-seqs 4 means 87% queue
+    fraction and 41s TTFT there, the 8161 "aggregate" is a prefill-side count;
+    real c8 wall-clock is ~379 tok/s. TTFT c1 0.048s (ctx 0) -> 0.131s (64k).
+    MEMORY: VRAM 17.66 GiB weights (15.59 of it experts) + 10.45 GiB i8 KV
+    (887,744 tokens = 1.7 full 512k sessions) of the 31.86 GiB card; host
+    cgroup only 7.44 GiB - the 19.07 GiB PLE table streams from NVMe via mmap
+    (--ngram-placement disk default), NOT pinned as davetha's README warned.
+    CAVEAT worth a follow-up: sustained c1 decode (80-82) is well under
+    davetha's short-burst BetterBench medians (168-231) - prime suspect is
+    the PLE random-read stream over the eGPU dock's PCIe link, which radiance
+    itself WARNed runs 16 GT/s x4 of its 32 GT/s x16 capability at 38% busy.
+    A --ngram-placement host test (pin the table in RAM, ~20 GiB) would
+    isolate it.
+
+    REPRODUCIBILITY (bench run 191, 2026-12-05, 20261205T053404Z.json): rerun of
+    the identical config reproduces run 190 inside noise - c1 80.8/75.4/79.9/80.1
+    (was 82.2/80.2/80.5/80.1), c4 ~192-205, prefill 14.1-15.1k tok/s, zero
+    errors. The 80-82 sustained c1 figure is stable, not a lucky run.
+
+    RESULT (2026-12-07, first boot after two refusals): **the pin works and it is
+    the whole story of this model on this box.** Ledger confirms
+    `placement: n-gram table (19.07 GiB) ram: as asked`. Manual c1 greedy probe,
+    600 tokens x 3 prompts: **178.3 / 189.6 / 211.9 tok/s** - against 87.6 tok/s
+    measured for the identical weights+flags with the table on disk (v2, bench run
+    194). That is **2.0-2.4x**, and it lands exactly on davetha's published
+    single-card 199-215 tok/s, which settles the long-standing "why is our
+    sustained decode half the author's burst number" caveat recorded against runs
+    190/191: it was never the PCIe x4 link and never the quant, it was radiance
+    choosing `disk` because this box is ~2 GiB short of the lockable room `auto`
+    demands.
+    COSTS PAID to fund it, both real: prefix-cache-mib 2048->0 (no host tier for
+    evicted KV, so a returning conversation re-prefills instead of restoring) and
+    vision-tower-placement ram->vram (KV pool now backs 36% of the 4x512k worst
+    case / 1.4 full-length sessions, down from 40% / 1.7). checkpoint-dtype bf16
+    was tried and is REJECTED by the 2.6.0 image's YAML parser despite being in
+    GUIDE.md: "models.qwen4-35b-a3b.checkpoint-dtype is not a key (did you mean
+    checkpoint-slots?)".
+    SMOKE: tool call clean (get_weather/Lisbon), reasoning + arithmetic correct.
+    Formal bench: run 197 (with v3 as the engine/flags control in run 196).
