@@ -1,5 +1,5 @@
 name: qwen4-35b-a3b-iq4r-v4--radiance-hip-r9700-v5
-status: UNTESTED
+status: WORKING
 derived:
   engine: radiance-hip-v2
   model: Qwen4-35B-A3B (davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4)
@@ -140,3 +140,16 @@ derived:
     checkpoint-slots?)".
     SMOKE: tool call clean (get_weather/Lisbon), reasoning + arithmetic correct.
     Formal bench: run 197 (with v3 as the engine/flags control in run 196).
+
+    BENCH RESULT (run 199, 2026-12-08, 20261208T013521Z.json, 0 errors): BEST OF
+    THE LADDER. c1 106.8/102.8/106.3 at ctx 0/16k/32k (mean 105.3 over the valid
+    cells - the c1/64k cell reports 8160.1 tok/s for 8192 tokens in 29.8 s, which
+    is a bench-side counting artifact, same family as the c8 cells at ~8150 with
+    33 s TTFT and queue_fraction 0.23-0.32). c2 mean 165.5, c4 mean 258.9, prefill
+    14789 at 8k. Full ladder at c1 mean: v1 78.6 < v2 89.4 < v3 97.1 < v4 100.1 <
+    v5 105.3, i.e. +34% over the original build from two independent findings
+    (MTP depth 2, and pinning the PLE table in host RAM) plus the 2.6.0 engine.
+    Manual probe on the same container: 3000 tokens in 14.2 s = 210.9 tok/s.
+    Startup note: the pin is real and costs 20.9 s of boot time -
+    "n-gram table copied into pinned memory the cards read, 19.07 GiB in 20.9 s",
+    "pinned by this process 22.25 GiB".
