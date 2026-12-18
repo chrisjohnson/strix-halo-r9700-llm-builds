@@ -1,0 +1,484 @@
+{
+  "schema_version": 2,
+  "metadata": {
+    "engine": "sglang",
+    "model": "halogen-qwen3.8-flash-next",
+    "server": "localhost:8232",
+    "timestamp": "2026-12-18T06:49:09.489213",
+    "duration_per_test": 30.0,
+    "max_tokens": 8192,
+    "max_total_tokens": 0,
+    "concurrency_levels": [
+      1,
+      4
+    ],
+    "context_lengths": [
+      0,
+      16384,
+      32768,
+      65536,
+      131072,
+      262144,
+      524288
+    ]
+  },
+  "bench_tool_commit": "308f9b29f3f3de211a9b6f3763d38ea9b0e12bda",
+  "target_launch_config": {
+    "container": {
+      "id": "f9008c1cc8e3593feee807882edd9a12e9968a8a5ad8cee1bd29fea97fc43397",
+      "image": "ghcr.io/peonist-ai/halogen-flash-server:0.20.5",
+      "cmd": [
+        "all"
+      ],
+      "entrypoint": [
+        "/usr/local/bin/entrypoint.sh"
+      ],
+      "env": [
+        "HALOGEN_CHECKPOINT=/native-ckpt/qwen38-flash-next-v2.hgn",
+        "HALOGEN_KV_SLOTS=8",
+        "HALOGEN_CTX=524288",
+        "HALOGEN_KV_POOL_POSITIONS=524288",
+        "HALOGEN_VISION_TOWER=/models/qwen38-flash-next-vision.hgn",
+        "HALOGEN_ROPE_YARN=2",
+        "HALOGEN_WEIGHTS_LOCK=1",
+        "HALOGEN_KV8=1",
+        "HALOGEN_BIND=0.0.0.0",
+        "HALOGEN_API_PORT=8731",
+        "HALOGEN_TOKENIZER=/models/tokenizer",
+        "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG=C.UTF-8",
+        "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+        "PYTHON_VERSION=3.12.15",
+        "PYTHON_SHA256=c2c4321961fab0fb999d66e0cecf521c2ab3994c7992873ea99e306c1094fd5a",
+        "ROCM_SITE=/usr/local/lib/python3.12/site-packages",
+        "ROCM_PATH=/usr/local/lib/python3.12/site-packages/_rocm_sdk_core",
+        "HIP_PATH=/usr/local/lib/python3.12/site-packages/_rocm_sdk_core",
+        "HIP_DEVICE_LIB_PATH=/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode",
+        "LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/_rocm_sdk_core/lib:/usr/local/lib/python3.12/site-packages/_rocm_sdk_libraries/lib",
+        "HALOGEN_ARCH=gfx1151",
+        "HIP_FORCE_DEV_KERNARG=1",
+        "PYTHONUNBUFFERED=1",
+        "HF_HUB_OFFLINE=1",
+        "TRANSFORMERS_VERBOSITY=error",
+        "HALOGEN_ATTN_FA=64",
+        "HALOGEN_PROMPT_CACHE=2",
+        "HALOGEN_PREFILL_CHUNK=32768",
+        "HALOGEN_MAX_TOK=32768",
+        "HALOGEN_MATMUL_ALGOS=1",
+        "HALOGEN_MATMUL_BUCKET=1",
+        "HALOGEN_MATMUL_TUNING_FILE=/opt/halogen/flash-tune.plan",
+        "HALOGEN_DRAFT_VOCAB_FILE=/opt/halogen/draft-vocab.lists",
+        "HALOGEN_PORT=8730",
+        "HALOGEN_MAX_TOKENS_CAP=65536",
+        "HALOGEN_QUEUE_TIMEOUT=3600",
+        "HALOGEN_IMAGE_VERSION=0.20.5",
+        "HALOGEN_IMAGE_MODES=all engine api bench sweep convert inspect verify ppl niah"
+      ],
+      "devices": [
+        {
+          "PathOnHost": "/dev/kfd",
+          "PathInContainer": "/dev/kfd",
+          "CgroupPermissions": "rwm"
+        },
+        {
+          "PathOnHost": "/dev/dri",
+          "PathInContainer": "/dev/dri",
+          "CgroupPermissions": "rwm"
+        }
+      ],
+      "group_add": [
+        "26",
+        "303"
+      ],
+      "memory_limit_bytes": 0,
+      "created": "2026-12-18T06:26:03.256843575Z"
+    },
+    "image": {
+      "id": "sha256:3041272385d1ac88e5b842be3dbf4b99472bb079f22430c1ea3b3e0dbd1e1568",
+      "repo_tags": [
+        "ghcr.io/peonist-ai/halogen-flash-server:0.20.5"
+      ],
+      "repo_digests": [
+        "ghcr.io/peonist-ai/halogen-flash-server@sha256:3041272385d1ac88e5b842be3dbf4b99472bb079f22430c1ea3b3e0dbd1e1568"
+      ],
+      "created": "2026-11-15T14:16:35.690325958Z"
+    },
+    "build_repo_commit": "fbdd5e60c56bf9efbb55a30c92765a88fc77070e",
+    "host": {
+      "kernel": "6.18.55",
+      "OperatingSystem": "NixOS 26.11 (Zokor)",
+      "OSType": "linux",
+      "Architecture": "x86_64",
+      "NCPU": 32,
+      "MemTotal": 133631496192,
+      "ServerVersion": "29.8.1",
+      "KernelVersion": "6.18.55"
+    },
+    "captured_at": "2026-12-18T06:26:19Z",
+    "source": "live docker inspect + git rev-parse at benchmark launch time (orchestrator)"
+  },
+  "server_props": {
+    "model_alias": "halogen-qwen3.8-flash-next",
+    "total_slots": 8,
+    "default_generation_settings": {
+      "n_ctx": 524288,
+      "params": {
+        "n_predict": 8192
+      }
+    },
+    "chat_template": "{%- set image_count = namespace(value=0) %}\n{%- set video_count = namespace(value=0) %}\n{%- macro render_content(content, do_vision_count, is_system_content=false) %}\n    {%- if content is string %}\n        {{- content }}\n    {%- elif content is iterable and content is not mapping %}\n        {%- for item in content %}\n            {%- if 'image' in item or 'image_url' in item or item.type == 'image' %}\n                {%- if is_system_content %}\n                    {{- raise_exception('System message cannot contain images.') }}\n                {%- endif %}\n                {%- if do_vision_count %}\n                    {%- set image_count.value = image_count.value + 1 %}\n                {%- endif %}\n                {%- if add_vision_id %}\n                    {{- 'Picture ' ~ image_count.value ~ ': ' }}\n                {%- endif %}\n                {{- '<|vision_start|><|image_pad|><|vision_end|>' }}\n            {%- elif 'video' in item or item.type == 'video' %}\n                {%- if is_system_content %}\n                    {{- raise_exception('System message cannot contain videos.') }}\n                {%- endif %}\n                {%- if do_vision_count %}\n                    {%- set video_count.value = video_count.value + 1 %}\n                {%- endif %}\n                {%- if add_vision_id %}\n                    {{- 'Video ' ~ video_count.value ~ ': ' }}\n                {%- endif %}\n                {{- '<|vision_start|><|video_pad|><|vision_end|>' }}\n            {%- elif 'text' in item %}\n                {{- item.text }}\n            {%- else %}\n                {{- raise_exception('Unexpected item type in content.') }}\n            {%- endif %}\n        {%- endfor %}\n    {%- elif content is none or content is undefined %}\n        {{- '' }}\n    {%- else %}\n        {{- raise_exception('Unexpected content type.') }}\n    {%- endif %}\n{%- endmacro %}\n{%- if not messages %}\n    {{- raise_exception('No messages provided.') }}\n{%- endif %}\n{%- set reasoning_instructions = '' %}\n{%- if enable_thinking is undefined or enable_thinking is true %}\n    {%- set resolved_reasoning_effort = reasoning_effort|default('xhigh') %}\n    {%- if resolved_reasoning_effort not in ('xhigh', 'medium', 'low') %}\n        {{- raise_exception('Unexpected reasoning effort ' ~ reasoning_effort ~ '. Supported types are xhigh (default), medium, and low.') }}\n    {%- endif %}\n    {%- if resolved_reasoning_effort == 'xhigh' %}\n        {%- set reasoning_instructions = 'Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.' %}\n    {%- elif resolved_reasoning_effort == 'low' %}\n        {%- set reasoning_instructions = 'Reasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.' %}\n    {%- endif %}\n{%- endif %}\n{%- if tools and tools is iterable and tools is not mapping %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if reasoning_instructions %}\n        {{- reasoning_instructions + '\\n\\n' }}\n    {%- endif %}\n    {{- \"# Tools\\n\\nYou have access to the following functions:\\n\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\" }}\n    {{- '\\n\\nIf you choose to call a function ONLY reply in the following format with NO suffix:\\n\\n<tool_call>\\n<function=example_function_name>\\n<parameter=example_parameter_1>\\nvalue_1\\n</parameter>\\n<parameter=example_parameter_2>\\nThis is the value for the second parameter\\nthat can span\\nmultiple lines\\n</parameter>\\n</function>\\n</tool_call>\\n\\n<IMPORTANT>\\nReminder:\\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\\n- Required parameters MUST be specified\\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\\n</IMPORTANT>' }}\n    {%- if messages[0].role == 'system' %}\n        {%- set content = render_content(messages[0].content, false, true)|trim %}\n        {%- if content %}\n            {{- '\\n\\n' + content }}\n        {%- endif %}\n    {%- endif %}\n    {{- '<|im_end|>\\n' }}\n{%- else %}\n    {%- if messages[0].role == 'system' %}\n        {%- set content = render_content(messages[0].content, false, true)|trim %}\n        {%- if content %}\n            {{- '<|im_start|>system\\n' + (reasoning_instructions + '\\n\\n' if reasoning_instructions else '')  + content + '<|im_end|>\\n' }}\n        {%- elif reasoning_instructions %}\n            {{- '<|im_start|>system\\n' + reasoning_instructions + '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- elif reasoning_instructions %}\n        {{- '<|im_start|>system\\n' + reasoning_instructions + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- if ns.multi_step_tool and message.role == \"user\" %}\n        {%- set content = render_content(message.content, false)|trim %}\n        {%- if not(content.startswith('<tool_response>') and content.endswith('</tool_response>')) %}\n            {%- set ns.multi_step_tool = false %}\n            {%- set ns.last_query_index = index %}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if ns.multi_step_tool %}\n    {{- raise_exception('No user query found in messages.') }}\n{%- endif %}\n{%- for message in messages %}\n    {%- set content = render_content(message.content, true)|trim %}\n    {%- if message.role == \"system\" %}\n        {%- if not loop.first %}\n            {{- raise_exception('System message must be at the beginning.') }}\n        {%- endif %}\n    {%- elif message.role == \"user\" %}\n        {{- '<|im_start|>' + message.role + '\\n' + content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set reasoning_content = '' %}\n        {%- if message.reasoning_content is string %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- endif %}\n        {%- set reasoning_content = reasoning_content|trim %}\n        {%- if preserve_thinking is undefined or preserve_thinking is true or loop.index0 > ns.last_query_index %}\n            {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content + '\\n</think>\\n\\n' + content }}\n        {%- else %}\n            {{- '<|im_start|>' + message.role + '\\n' + content }}\n        {%- endif %}\n        {%- if message.tool_calls and message.tool_calls is iterable and message.tool_calls is not mapping %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if tool_call.function is defined %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {%- if loop.first %}\n                    {%- if content|trim %}\n                        {{- '\\n\\n<tool_call>\\n<function=' + tool_call.name + '>\\n' }}\n                    {%- else %}\n                        {{- '<tool_call>\\n<function=' + tool_call.name + '>\\n' }}\n                    {%- endif %}\n                {%- else %}\n                    {{- '\\n<tool_call>\\n<function=' + tool_call.name + '>\\n' }}\n                {%- endif %}\n                {%- if tool_call.arguments is defined and tool_call.arguments != '' %}\n                    {%- for args_name, args_value in tool_call.arguments|items %}\n                        {{- '<parameter=' + args_name + '>\\n' }}\n                        {%- set args_value = args_value | string if args_value is string else args_value | tojson | safe %}\n                        {{- args_value }}\n                        {{- '\\n</parameter>\\n' }}\n                    {%- endfor %}\n                {%- endif %}\n                {{- '</function>\\n</tool_call>' }}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.previtem and loop.previtem.role != \"tool\" %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- content }}\n        {{- '\\n</tool_response>' }}\n        {%- if not loop.last and loop.nextitem.role != \"tool\" %}\n            {{- '<|im_end|>\\n' }}\n        {%- elif loop.last %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- else %}\n        {{- raise_exception('Unexpected message role.') }}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n    {%- if enable_thinking is defined and enable_thinking is false %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- else %}\n        {{- '<think>\\n' }}\n    {%- endif %}\n{%- endif %}",
+    "modalities": {
+      "vision": true
+    },
+    "build_info": "halogen 0.20.5",
+    "is_sleeping": false
+  },
+  "prefill": {
+    "8192": {
+      "ttft_seconds": 2.738,
+      "tok_per_sec": 2999.0
+    },
+    "16384": {
+      "ttft_seconds": 5.272,
+      "tok_per_sec": 3112.0
+    },
+    "32768": {
+      "ttft_seconds": 10.706,
+      "tok_per_sec": 3063.0
+    },
+    "65536": {
+      "ttft_seconds": 21.496,
+      "tok_per_sec": 3050.0
+    },
+    "131072": {
+      "ttft_seconds": 44.266,
+      "tok_per_sec": 2961.0
+    }
+  },
+  "results": [
+    {
+      "concurrency": 1,
+      "context_tokens": 0,
+      "aggregate_tps": 62.463650513712544,
+      "per_request_avg_tps": 62.463650513712544,
+      "ttft_avg": 0.211726679000094,
+      "ttft_p50": 0.211726679000094,
+      "ttft_p99": 0.211726679000094,
+      "total_tokens": 2135,
+      "wall_time": 33.94937818000017,
+      "num_completed": 1,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 4,
+      "context_tokens": 0,
+      "aggregate_tps": 103.3551630627121,
+      "per_request_avg_tps": 25.838790765678024,
+      "ttft_avg": 0.08959304325003359,
+      "ttft_p50": 0.07193243050005549,
+      "ttft_p99": 0.20329429909009375,
+      "total_tokens": 5671,
+      "wall_time": 33.907262764000734,
+      "num_completed": 4,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 1,
+      "context_tokens": 16384,
+      "aggregate_tps": 61.47781645133252,
+      "per_request_avg_tps": 61.47781645133252,
+      "ttft_avg": 0.017452731000048516,
+      "ttft_p50": 0.017452731000048516,
+      "ttft_p99": 0.017452731000048516,
+      "total_tokens": 1962,
+      "wall_time": 37.02230617300029,
+      "num_completed": 1,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 4,
+      "context_tokens": 16384,
+      "aggregate_tps": 99.37321810744463,
+      "per_request_avg_tps": 24.843304526861157,
+      "ttft_avg": 0.08868248599969775,
+      "ttft_p50": 0.07283687399967675,
+      "ttft_p99": 0.1958881083895994,
+      "total_tokens": 5344,
+      "wall_time": 33.96974079999927,
+      "num_completed": 4,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 1,
+      "context_tokens": 32768,
+      "aggregate_tps": 58.47130396194724,
+      "per_request_avg_tps": 58.47130396194724,
+      "ttft_avg": 0.016306385999996564,
+      "ttft_p50": 0.016306385999996564,
+      "ttft_p99": 0.016306385999996564,
+      "total_tokens": 1877,
+      "wall_time": 42.464091756000016,
+      "num_completed": 1,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 4,
+      "context_tokens": 32768,
+      "aggregate_tps": 96.31523621900294,
+      "per_request_avg_tps": 24.078809054750735,
+      "ttft_avg": 0.08880361399997128,
+      "ttft_p50": 0.07272921550020328,
+      "ttft_p99": 0.1948597471701396,
+      "total_tokens": 5172,
+      "wall_time": 33.91775150400008,
+      "num_completed": 4,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 1,
+      "context_tokens": 65536,
+      "aggregate_tps": 57.784341650713344,
+      "per_request_avg_tps": 57.784341650713344,
+      "ttft_avg": 0.021399477999693772,
+      "ttft_p50": 0.021399477999693772,
+      "ttft_p99": 0.021399477999693772,
+      "total_tokens": 1858,
+      "wall_time": 53.273987111999304,
+      "num_completed": 1,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 4,
+      "context_tokens": 65536,
+      "aggregate_tps": 100.33443332235043,
+      "per_request_avg_tps": 25.08360833058761,
+      "ttft_avg": 0.09283805625000241,
+      "ttft_p50": 0.07767786699969292,
+      "ttft_p99": 0.1942226136904537,
+      "total_tokens": 5285,
+      "wall_time": 33.97953813000004,
+      "num_completed": 4,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 1,
+      "context_tokens": 131072,
+      "aggregate_tps": 57.498247628313976,
+      "per_request_avg_tps": 57.498247628313976,
+      "ttft_avg": 0.027512094000485376,
+      "ttft_p50": 0.027512094000485376,
+      "ttft_p99": 0.027512094000485376,
+      "total_tokens": 1865,
+      "wall_time": 76.08366164899962,
+      "num_completed": 1,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 4,
+      "context_tokens": 131072,
+      "aggregate_tps": 92.87653809080295,
+      "per_request_avg_tps": 23.219134522700738,
+      "ttft_avg": 0.13151525600028435,
+      "ttft_p50": 0.11381489500035968,
+      "ttft_p99": 0.26005685562977304,
+      "total_tokens": 5056,
+      "wall_time": 33.99448017400027,
+      "num_completed": 4,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 1,
+      "context_tokens": 262144,
+      "aggregate_tps": 59.29785735509586,
+      "per_request_avg_tps": 59.29785735509586,
+      "ttft_avg": 0.029019397999945795,
+      "ttft_p50": 0.029019397999945795,
+      "ttft_p99": 0.029019397999945795,
+      "total_tokens": 1852,
+      "wall_time": 124.21078480000051,
+      "num_completed": 1,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 4,
+      "context_tokens": 262144,
+      "aggregate_tps": 61.46732608394921,
+      "per_request_avg_tps": 15.366831520987303,
+      "ttft_avg": 0.07841536050000286,
+      "ttft_p50": 0.07841536050000286,
+      "ttft_p99": 0.0936064370299573,
+      "total_tokens": 7648,
+      "wall_time": 91.24658406199978,
+      "num_completed": 4,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 1,
+      "context_tokens": 524288,
+      "aggregate_tps": 56.944263117916364,
+      "per_request_avg_tps": 56.944263117916364,
+      "ttft_avg": 0.049833365000267804,
+      "ttft_p50": 0.049833365000267804,
+      "ttft_p99": 0.049833365000267804,
+      "total_tokens": 1790,
+      "wall_time": 232.2764694869993,
+      "num_completed": 1,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    },
+    {
+      "concurrency": 4,
+      "context_tokens": 524288,
+      "aggregate_tps": 38.80585377274243,
+      "per_request_avg_tps": 9.701463443185608,
+      "ttft_avg": 0.150174493999657,
+      "ttft_p50": 0.150174493999657,
+      "ttft_p99": 0.150174493999657,
+      "total_tokens": 3694,
+      "wall_time": 90.93042353799956,
+      "num_completed": 4,
+      "num_errors": 0,
+      "server_gen_throughput": 0.0,
+      "server_utilization": 0.0,
+      "server_spec_accept_rate": 0.0,
+      "avg_running_reqs": 0,
+      "max_running_reqs": 0,
+      "avg_queue_reqs": 0,
+      "max_queue_reqs": 0,
+      "queue_fraction": 0.0
+    }
+  ],
+  "summary_table": {
+    "0": {
+      "1": 62.463650513712544,
+      "4": 103.3551630627121
+    },
+    "16384": {
+      "1": 61.47781645133252,
+      "4": 99.37321810744463
+    },
+    "32768": {
+      "1": 58.47130396194724,
+      "4": 96.31523621900294
+    },
+    "65536": {
+      "1": 57.784341650713344,
+      "4": 100.33443332235043
+    },
+    "131072": {
+      "1": 57.498247628313976,
+      "4": 92.87653809080295
+    },
+    "262144": {
+      "1": 59.29785735509586,
+      "4": 61.46732608394921
+    },
+    "524288": {
+      "1": 56.944263117916364,
+      "4": 38.80585377274243
+    }
+  }
+}
