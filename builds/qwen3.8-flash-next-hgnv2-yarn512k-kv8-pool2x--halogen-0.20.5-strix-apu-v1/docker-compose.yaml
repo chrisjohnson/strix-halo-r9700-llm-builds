@@ -1,0 +1,34 @@
+# Native v2.hgn, halogen 0.20.5, 512k context (YaRN x2), KV8, weights locked, KV pool 2 x CTX
+# (1,048,576 positions) so two full 512k conversations (or several shorter ones) can be resident
+# across all slots at once. Port 8230. Part of the 2026-12-18 agentic-turn tuning campaign.
+services:
+  qwen3.8-flash-next-hgnv2-yarn512k-kv8-pool2x--halogen-0.20.5-strix-apu-v1:
+    image: ghcr.io/peonist-ai/halogen-flash-server:0.20.5
+    container_name: qwen3.8-flash-next-hgnv2-yarn512k-kv8-pool2x--halogen-0.20.5-strix-apu-v1
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - "26"    # video
+      - "303"   # render
+    ipc: host
+    ulimits:
+      memlock: -1
+    environment:
+      HALOGEN_CHECKPOINT: /native-ckpt/qwen38-flash-next-v2.hgn
+      HALOGEN_VISION_TOWER: /models/qwen38-flash-next-vision.hgn
+      HALOGEN_TOKENIZER: /models/tokenizer
+      HALOGEN_BIND: "0.0.0.0"
+      HALOGEN_API_PORT: "8731"
+      HALOGEN_ROPE_YARN: "2"
+      HALOGEN_CTX: "524288"
+      HALOGEN_KV_POOL_POSITIONS: "1048576"
+      HALOGEN_KV_SLOTS: "4"
+      HALOGEN_WEIGHTS_LOCK: "1"
+      HALOGEN_KV8: "1"
+    volumes:
+      - /var/lib/ai-models/qwen3.8-flash-next-hgnv2:/native-ckpt:ro
+      - /var/lib/ai-models/halogen-flash-next-sidecars:/models
+    ports:
+      - "127.0.0.1:8230:8731"
+    restart: unless-stopped

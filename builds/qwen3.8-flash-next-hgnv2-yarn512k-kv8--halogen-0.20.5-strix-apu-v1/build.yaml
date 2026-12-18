@@ -1,0 +1,28 @@
+name: qwen3.8-flash-next-hgnv2-yarn512k-kv8--halogen-0.20.5-strix-apu-v1
+status: TUNING
+derived:
+  engine: halogen-flash-server-v1
+  model: Qwen3.8-Flash-Next
+  params: 177B
+  active_params: 6B
+  quant: halogen-native-v2 (4.16 bits/weight avg, calibrated precision placement)
+  mtp: true
+  dflash: false
+  target_gpu: strix-apu
+  vision: true
+  notes: >-
+    2026-12-18. Native v2.hgn checkpoint on halogen 0.20.5, 524,288-position context (YaRN x2 over
+    the native 262,144), 8-bit KV cache, weights locked, single 524,288-position KV pool (1 x CTX).
+    Counterpart of the standing 1M build (same native checkpoint + sidecars) but 512k/YaRN x2 to
+    avoid the 4x YaRN degradation at high contexts. Port 8229.
+    WHY: radiance retired to mox-pearl, freeing the box. This is the start of a tuning campaign to
+    find the optimal agentic-turn settings for the eventual k8s Model definition on a rebuilt
+    Talos HA control-plane node. Target ~107 GiB for halogen (124 GiB - ~4.5 GiB Talos/k8s
+    control-plane + DaemonSets - ~12 GiB headroom for dynamic KV/expert scaling + swap safety).
+    Baseline to beat: the standing 1M build's 2026-11-15 run 186 (prefill 2,966-3,091 tok/s at
+    8k-128k; decode c1 54-71 tok/s; c4 aggregate 37-101 tok/s; engine start 87.2 GiB).
+    RESULT: pending benchmark.
+bench:
+  concurrency: "1,4"
+  contexts: "0,16384,32768,65536,131072,262144,524288"
+  duration: 30
